@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="main_in_seq" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <property name="requestPayload" scope="default" type="STRING" expression="json-eval($)"/>
+    <property name="anio_nacimiento" scope="default" type="STRING" expression="json-eval($.anio_nacimiento)"/>
+    <sequence key="sq_call_api"/>
+    <respond/>
+</sequence>

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: technical-test-deployment
+  labels:
+    app: technical-test
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: technical-test
+  template:
+    metadata:
+      labels:
+        app: technical-test
+    spec:
+      containers:
+        - name: technical-test
+          image: technical-test:4.0
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          ports:
+            - containerPort: 8290
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: 8290
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8290
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          volumeMounts:
+            - name: car-volume
+              mountPath: /home/wso2carbon/wso2mi-4.0.0/repository/deployment/server/carbonapps/technical-test_4.0.car
+              subPath: technical-test_4.0.car
+              readOnly: true
+      volumes:
+        - name: car-volume
+          configMap:
+            name: technical-test-car
+            items:
+              - key: technical-test_4.0.car
+                path: technical-test_4.0.car
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: technical-test-service
+spec:
+  type: ClusterIP # Requisito 5: Service debe ser ClusterIP
+  selector:
+    app: technical-test
+  ports:
+    - protocol: TCP
+      port: 8290
+      targetPort: 8290
+      name: http

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "technical-test.fullname" . }}-deployment
+  labels:
+    {{- include "technical-test.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "technical-test.fullname" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "technical-test.fullname" . }}
+    spec:
+      containers:
+        - name: technical-test
+          image: {{- if .Values.image.digest }}"{{ .Values.image.repository }}@{{ .Values.image.digest }}"{{- else }}"{{ .Values.image.repository }}:{{ .Values.image.tag }}"{{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          resources:
+            requests:
+              cpu: {{ .Values.resources.requests.cpu }}
+              memory: {{ .Values.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.resources.limits.cpu }}
+              memory: {{ .Values.resources.limits.memory }}
+          ports:
+            - containerPort: {{ .Values.service.targetPort }}
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: {{ .Values.service.targetPort }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.service.targetPort }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+          volumeMounts:
+            - name: car-volume
+              mountPath: /home/wso2carbon/wso2mi-4.0.0/repository/deployment/server/carbonapps/technical-test_4.0.car
+              subPath: technical-test_4.0.car
+              readOnly: true
+      volumes:
+        - name: car-volume
+          configMap:
+            name: {{ .Values.configmap.name }}
+            items:
+              - key: technical-test_4.0.car
+                path: technical-test_4.0.car

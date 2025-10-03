@@ -1,0 +1,36 @@
+{{- if .Values.mockYear.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-year-deployment
+  labels:
+    app: mock-year
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mock-year
+  template:
+    metadata:
+      labels:
+        app: mock-year
+    spec:
+      containers:
+      - name: http-echo
+        image: {{- if .Values.mockYear.image.digest }}"{{ .Values.mockYear.image.repository }}@{{ .Values.mockYear.image.digest }}"{{- else }}"{{ .Values.mockYear.image.repository }}:{{ .Values.mockYear.image.tag }}"{{- end }}
+        args:
+        - "-text={{ .Values.mockYear.args.text | quote }}"
+        ports:
+        - containerPort: {{ .Values.mockYear.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-year
+spec:
+  selector:
+    app: mock-year
+  ports:
+  - port: {{ .Values.mockYear.port }}
+    targetPort: {{ .Values.mockYear.port }}
+{{- end }}

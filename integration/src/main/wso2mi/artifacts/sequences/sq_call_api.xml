@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="sq_call_api" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <!-- Use a standard send/call flow instead of the unsupported http.get mediator. -->
+    <!-- Perform a blocking call to the external API and let the response become the current message payload. -->
+    <property name="HTTP_METHOD" value="GET" scope="axis2"/>
+    <send>
+        <endpoint>
+            <address uri="http://mock-year:5678/api/v1/year?year={anio_nacimiento}"/>
+        </endpoint>
+    </send>
+
+    <log category="INFO" logMessageID="false" logFullPayload="true">
+        <message>Response api payload: {payload}</message>
+    </log>
+    <!-- Use the axis2 HTTP status code property produced by the transport -->
+    <switch source="get-property('axis2','HTTP_SC')">
+        <case regex="200">
+            <property name="birthYear" scope="default" type="INTEGER" expression="json-eval($.year)"/>
+            <log category="INFO" logMessageID="false" logFullPayload="false">
+                <message>Log case 200</message>
+            </log>
+            <sequence key="sq_age"/>
+        </case>
+        <case regex="400">
+            <log category="INFO" logMessageID="false" logFullPayload="false">
+                <message>Log case 400</message>
+            </log>
+        </case>
+        <case regex="500">
+            <log category="INFO" logMessageID="false" logFullPayload="false">
+                <message>Log case 500</message>
+            </log>
+        </case>
+        <default></default>
+    </switch>
+    <respond/>
+</sequence>
